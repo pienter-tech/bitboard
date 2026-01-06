@@ -10,7 +10,7 @@ BASE_DIR = 3mf
 SRC = bitboard.scad
 
 # Source dependencies
-DEPS = parameters.scad sizes.scad board.scad round_pin.scad multi_pin.scad connector.scad
+DEPS = parameters.scad sizes.scad board.scad round_pin.scad multi_pin.scad connector.scad magnet_connector.scad
 
 # ----- SIZE CONFIGURATIONS -----
 # Read from sizes.conf (single source of truth)
@@ -24,17 +24,19 @@ BOARDS = $(foreach size,$(BOARD_SIZES),$(OUT_DIR)/board_$(size).3mf)
 ROUND_PINS = $(foreach size,$(ROUND_PIN_SIZES),$(OUT_DIR)/round_pin_$(size).3mf)
 MULTI_PINS = $(foreach size,$(MULTI_PIN_SIZES),$(OUT_DIR)/multi_pin_$(size).3mf)
 CONNECTORS = $(foreach size,$(CONNECTOR_SIZES),$(OUT_DIR)/connector_$(size).3mf)
+MAGNET_CONNECTORS = $(foreach size,$(MAGNET_CONNECTOR_SIZES),$(OUT_DIR)/magnet_connector_$(size).3mf)
 PREVIEW = $(OUT_DIR)/bitboard.3mf
 
-ALL_3MF = $(BOARDS) $(ROUND_PINS) $(MULTI_PINS) $(CONNECTORS) $(PREVIEW)
+ALL_3MF = $(BOARDS) $(ROUND_PINS) $(MULTI_PINS) $(CONNECTORS) $(MAGNET_CONNECTORS) $(PREVIEW)
 
 # ----- COMMON FLAGS -----
 RENDER_NONE = -D 'render_board=false' \
               -D 'render_round_pins=false' \
               -D 'render_multi_pins=false' \
-              -D 'render_connectors=false'
+              -D 'render_connectors=false' \
+              -D 'render_magnet_connectors=false'
 
-.PHONY: all clean cleanall boards round_pins multi_pins connectors preview list sizes.scad
+.PHONY: all clean cleanall boards round_pins multi_pins connectors magnet_connectors preview list sizes.scad
 
 all: sizes.scad $(ALL_3MF)
 
@@ -47,6 +49,7 @@ list:
 	@echo "Round pins:  $(ROUND_PINS)"
 	@echo "Multi pins:  $(MULTI_PINS)"
 	@echo "Connectors:  $(CONNECTORS)"
+	@echo "Magnet conn: $(MAGNET_CONNECTORS)"
 	@echo "Preview:     $(PREVIEW)"
 
 $(OUT_DIR):
@@ -99,6 +102,16 @@ sizes.scad: sizes.conf
 		if [ $$first -eq 1 ]; then first=0; else printf ", " >> $@; fi; \
 		printf "[$$cols, $$rows, $$count]" >> $@; \
 	done; echo "];" >> $@
+	@echo "" >> $@
+	@echo "// Magnet connector sizes: [cols, rows, count]" >> $@
+	@printf "magnet_connector_sizes = [" >> $@
+	@first=1; for size in $(MAGNET_CONNECTOR_SIZES); do \
+		cols=$$(echo $$size | cut -d_ -f1); \
+		rows=$$(echo $$size | cut -d_ -f2); \
+		count=$$(echo $$size | cut -d_ -f3); \
+		if [ $$first -eq 1 ]; then first=0; else printf ", " >> $@; fi; \
+		printf "[$$cols, $$rows, $$count]" >> $@; \
+	done; echo "];" >> $@
 	@echo "Generated $@ from sizes.conf"
 
 # ----- BOARD SIZES (pattern rule) -----
@@ -144,12 +157,24 @@ $(OUT_DIR)/connector_%.3mf: $(SRC) $(DEPS) | $(OUT_DIR)
 		-D 'connector_single=[$(COLS),$(ROWS),$(COUNT)]' \
 		$(SRC)
 
+# ----- MAGNET CONNECTOR SIZES (pattern rule) -----
+
+$(OUT_DIR)/magnet_connector_%.3mf: $(SRC) $(DEPS) | $(OUT_DIR)
+	$(eval COLS := $(word 1,$(subst _, ,$*)))
+	$(eval ROWS := $(word 2,$(subst _, ,$*)))
+	$(eval COUNT := $(word 3,$(subst _, ,$*)))
+	$(OPENSCAD) -o $@ $(RENDER_NONE) \
+		-D 'render_magnet_connectors=true' \
+		-D 'magnet_connector_single=[$(COLS),$(ROWS),$(COUNT)]' \
+		$(SRC)
+
 # ----- CONVENIENCE TARGETS -----
 
 boards: $(BOARDS)
 round_pins: $(ROUND_PINS)
 multi_pins: $(MULTI_PINS)
 connectors: $(CONNECTORS)
+magnet_connectors: $(MAGNET_CONNECTORS)
 
 clean:
 	rm -rf $(OUT_DIR)

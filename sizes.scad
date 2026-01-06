@@ -11,3 +11,6 @@ multi_pin_sizes = [[1, 1, 1], [2, 1, 1], [2, 2, 1]];
 
 // Connector sizes: [cols, rows, count]
 connector_sizes = [[1, 1, 1], [2, 1, 1], [2, 2, 1]];
+
+// Magnet connector sizes: [cols, rows, count]
+magnet_connector_sizes = [[1, 1, 1], [2, 1, 1], [2, 2, 1]];
