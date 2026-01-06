@@ -18,6 +18,7 @@
 //   round_pin.scad  - Round pins (1x1, 2x1, 2x2, etc.)
 //   multi_pin.scad  - Square pins (1x1, 2x1, 2x2, etc.)
 //   connector.scad  - Board connectors
+//   magnet_connector.scad - Connectors with magnet pockets
 //
 // Build system:
 //   Edit sizes.conf, then run:
@@ -35,6 +36,7 @@ use <board.scad>           // Board modules (imports only)
 use <round_pin.scad>       // Round pin modules
 use <multi_pin.scad>       // Multi-pin modules
 use <connector.scad>       // Connector modules
+use <magnet_connector.scad> // Magnetic connector modules
 
 // ----- RENDER TOGGLES -----
 // Set to false to hide components in preview
@@ -43,6 +45,7 @@ render_board = true;
 render_round_pins = true;
 render_multi_pins = true;
 render_connectors = true;
+render_magnet_connectors = true;
 
 // ----- SINGLE SIZE OVERRIDE -----
 // Used by Makefile to export individual sizes
@@ -53,6 +56,7 @@ board_single = [-1, -1];            // [cols, rows]
 round_pin_single = [-1, -1, -1];    // [cols, rows, count]
 multi_pin_single = [-1, -1, -1];    // [cols, rows, count]
 connector_single = [-1, -1, -1];    // [cols, rows, count]
+magnet_connector_single = [-1, -1, -1]; // [cols, rows, count]
 
 // ============================================
 // HELPER FUNCTIONS
@@ -119,11 +123,30 @@ function connector_plate_depth(cols, rows, count) =
         conn_depth = (rows - 1) * cell_size + connector_base_width)
     grid_rows * (conn_depth + 4);
 
+// Total width of all connector plates
+function total_connector_width(sizes, idx = 0) =
+    idx >= len(sizes) ? 0 :
+    connector_plate_width(sizes[idx][0], sizes[idx][1], sizes[idx][2]) + 10 +
+    total_connector_width(sizes, idx + 1);
+
+// Magnet connector plate dimensions (same as connector)
+function magnet_connector_plate_width(cols, rows, count) =
+    connector_plate_width(cols, rows, count);
+
+function magnet_connector_plate_depth(cols, rows, count) =
+    connector_plate_depth(cols, rows, count);
+
+// Total width of all magnet connector plates
+function total_magnet_connector_width(sizes, idx = 0) =
+    idx >= len(sizes) ? 0 :
+    magnet_connector_plate_width(sizes[idx][0], sizes[idx][1], sizes[idx][2]) + 10 +
+    total_magnet_connector_width(sizes, idx + 1);
+
 // ============================================
 // RENDER LAYOUT
 // ============================================
 // Components are arranged left to right:
-// [Boards] [Round Pins] [Multi Pins] [Connectors]
+// [Boards] [Round Pins] [Multi Pins] [Connectors] [Magnet Connectors]
 
 // ----- BOARDS -----
 if (render_board) {
@@ -236,6 +259,39 @@ if (render_connectors) {
                 connector_plate(connector_sizes[i][2],
                                connector_sizes[i][0],
                                connector_sizes[i][1]);
+        }
+    }
+}
+
+// Calculate where connectors end
+magnet_connector_offset = connector_offset +
+    (render_connectors ?
+        (connector_single[0] > 0 ?
+            connector_plate_width(connector_single[0],
+                                 connector_single[1],
+                                 connector_single[2]) + 10 :
+            total_connector_width(connector_sizes)) : 0);
+
+// ----- MAGNET CONNECTORS -----
+if (render_magnet_connectors) {
+    if (magnet_connector_single[0] > 0) {
+        // Export mode: single size
+        translate([magnet_connector_offset, 0, 0])
+            magnet_connector_plate(magnet_connector_single[2],
+                                  magnet_connector_single[0],
+                                  magnet_connector_single[1]);
+    } else {
+        // Preview mode: all sizes side by side
+        for (i = [0:len(magnet_connector_sizes)-1]) {
+            prev_width = i == 0 ? 0 :
+                sum([for (j = [0:i-1])
+                    magnet_connector_plate_width(magnet_connector_sizes[j][0],
+                                                magnet_connector_sizes[j][1],
+                                                magnet_connector_sizes[j][2]) + 10]);
+            translate([magnet_connector_offset + prev_width, 0, 0])
+                magnet_connector_plate(magnet_connector_sizes[i][2],
+                                      magnet_connector_sizes[i][0],
+                                      magnet_connector_sizes[i][1]);
         }
     }
 }
