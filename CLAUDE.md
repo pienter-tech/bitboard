@@ -14,6 +14,8 @@ bitboard/
 ├── round_pin.scad     # Round pins with grip ridges
 ├── multi_pin.scad     # Multi-cell pins (1x1, 2x1, 2x2, etc.)
 ├── connector.scad     # Board connectors (1x1, 2x1, 2x2, etc.)
+├── box.scad           # Pin storage boxes
+├── box_lid.scad       # Snap-fit lids for boxes
 ├── Makefile           # Build system for 3MF export
 ├── 3mf/               # Generated 3MF files
 └── CLAUDE.md          # This documentation
@@ -66,6 +68,8 @@ make boards       # Build only boards
 make round_pin    # Build round pin plate
 make multi_pins   # Build only multi-pins
 make connectors   # Build only connectors
+make boxes        # Build only boxes
+make box_lids     # Build only box lids
 ```
 
 ## Components
@@ -127,6 +131,27 @@ make connectors   # Build only connectors
 - `board_connector(cols, rows)` - Single connector
 - `connector_plate(count, cols, rows)` - Grid array for printing
 
+### Box (`box.scad`)
+- Pin storage boxes that attach directly to boards
+- Full-depth pins at corners for strong wall-mount attachment
+- Exterior dimensions follow grid (cols×rows×height in cell units)
+- Grid line recesses on back wall for flush mounting
+- Concentric interior/exterior corner radii
+- Optional grid dividers inside
+
+**Modules:**
+- `box(cols, rows, height_cells, with_dividers)` - Single box
+- `box_plate(count, cols, rows, height_cells, with_dividers)` - Grid array for printing
+
+### Box Lid (`box_lid.scad`)
+- Snap-fit lids for storage boxes
+- Inner lip fits inside box opening
+- Matching exterior dimensions
+
+**Modules:**
+- `box_lid(cols, rows)` - Single lid
+- `box_lid_plate(count, cols, rows)` - Grid array for printing
+
 ## Key Parameters (`parameters.scad`)
 
 ### Grid
@@ -171,6 +196,27 @@ make connectors   # Build only connectors
 | `connector_base_height` | 2mm | Base plate thickness |
 | `connector_base_width` | 9mm | Base plate width per cell |
 | `connector_shaft_length` | 3mm | Shaft length |
+
+### Boxes
+| Parameter | Default | Description |
+|-----------|---------|-------------|
+| `box_wall_thickness` | 2mm | Wall thickness |
+| `box_bottom_thickness` | 2mm | Bottom thickness |
+| `box_divider_thickness` | 1mm | Grid divider thickness |
+| `box_interior_radius` | 0.75mm | Interior corner radius |
+| `box_exterior_radius` | 2.75mm | Exterior radius (concentric) |
+| `grid_recess_width` | 1.6mm | Grid line recess width |
+| `grid_recess_depth` | 0.8mm | Grid line recess depth |
+
+### Box Lids
+| Parameter | Default | Description |
+|-----------|---------|-------------|
+| `lid_thickness` | 2mm | Top plate thickness |
+| `lid_lip_height` | 5mm | Inner lip height |
+| `lid_clearance` | 0.3mm | Gap for easy fit |
+| `lid_overhang` | 1mm | Overhang beyond box |
+| `lid_snap_ridge` | 0.4mm | Snap ridge size |
+| `lid_snap_position` | 3mm | Ridge distance from lip bottom |
 
 ## OpenSCAD Import System
 
