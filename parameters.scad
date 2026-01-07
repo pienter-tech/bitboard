@@ -71,7 +71,7 @@ box_exterior_radius = box_interior_radius + box_wall_thickness;  // Concentric w
 
 // Grid line recess dimensions (slightly larger than actual lines for clearance)
 grid_recess_width = line_width + 0.4;
-grid_recess_depth = line_height + 0.2;
+grid_recess_depth = line_height + 0.4;
 
 // ----- BOX LID PARAMETERS -----
 // Snap-fit lids for storage boxes
