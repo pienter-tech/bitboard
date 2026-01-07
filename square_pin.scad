@@ -1,5 +1,5 @@
 // ============================================
-// BitBoard - Multi-Pin Module
+// BitBoard - Square Pin Module
 // ============================================
 //
 // Creates pins with square/rectangular heads that span multiple cells.
@@ -18,22 +18,22 @@
 //   - NxM: four shafts at corners (not all cells)
 //
 // Usage:
-//   multi_pin();                    // Default 2x1 pin
-//   multi_pin(cols=1, rows=1);      // Single square pin
-//   multi_pin(cols=3, rows=2);      // 3x2 large pin
-//   multi_pin_plate(5, 2, 1);       // Plate of 5 2x1 pins
+//   square_pin();                    // Default 2x1 pin
+//   square_pin(cols=1, rows=1);      // Single square pin
+//   square_pin(cols=3, rows=2);      // 3x2 large pin
+//   square_pin_plate(5, 2, 1);       // Plate of 5 2x1 pins
 //
 // ============================================
 
 include <parameters.scad>
 
-// ----- SINGLE MULTI-PIN -----
+// ----- SINGLE SQUARE PIN -----
 
 // Creates a pin spanning multiple cells
 // Parameters:
 //   cols = cells in X direction (minimum 1)
 //   rows = cells in Y direction (minimum 1)
-module multi_pin(cols = 2, rows = 1) {
+module square_pin(cols = 2, rows = 1) {
     bump_position = pin_shaft_length * 0.6;
 
     // --- SHAFT POSITIONS ---
@@ -77,7 +77,7 @@ module multi_pin(cols = 2, rows = 1) {
 
     // Grid line recess dimensions (slightly larger than actual lines)
     grid_recess_width = line_width + 0.4;
-    grid_recess_depth = line_height + 0.2;
+    grid_recess_depth = line_height + 0.4;
 
     // Position head centered over all shafts
     translate([(cols - 1) * cell_size / 2,
@@ -159,12 +159,12 @@ module multi_pin(cols = 2, rows = 1) {
 
 // ----- PRINT PLATE -----
 
-// Arranges multiple multi-pins in a grid for printing
+// Arranges multiple square pins in a grid for printing
 // Parameters:
 //   count = number of pins
 //   cols  = cells per pin in X direction
 //   rows  = cells per pin in Y direction
-module multi_pin_plate(count, cols = 2, rows = 1) {
+module square_pin_plate(count, cols = 2, rows = 1) {
     // Calculate pin dimensions for spacing
     pin_width = (cols - 1) * cell_size + square_head_size;
     pin_depth = (rows - 1) * cell_size + square_head_size;
@@ -177,7 +177,7 @@ module multi_pin_plate(count, cols = 2, rows = 1) {
         grid_col = i % grid_cols;
         grid_row = floor(i / grid_cols);
         translate([grid_col * spacing_x, grid_row * spacing_y, 0])
-            multi_pin(cols, rows);
+            square_pin(cols, rows);
     }
 }
 
@@ -185,9 +185,9 @@ module multi_pin_plate(count, cols = 2, rows = 1) {
 // For backwards compatibility with old code
 
 module double_pin() {
-    multi_pin(cols = 2, rows = 1);
+    square_pin(cols = 2, rows = 1);
 }
 
 module double_pin_plate(count) {
-    multi_pin_plate(count, cols = 2, rows = 1);
+    square_pin_plate(count, cols = 2, rows = 1);
 }

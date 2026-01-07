@@ -13,7 +13,7 @@
 //   5. Grip ridge around head edge
 //   6. Grid line recesses on bottom of head
 //
-// Shaft placement (same as multi_pin):
+// Shaft placement (same as square_pin):
 //   - 1x1: single shaft at center
 //   - 2x1: two shafts, one cell apart horizontally
 //   - 2x2: four shafts at corners
@@ -84,7 +84,7 @@ module round_pin(cols = 1, rows = 1) {
 
     // Grid line recess dimensions (slightly larger than actual lines)
     grid_recess_width = line_width + 0.4;
-    grid_recess_depth = line_height + 0.2;
+    grid_recess_depth = line_height + 0.4;
 
     // Position head centered over all shafts
     translate([(cols - 1) * cell_size / 2,

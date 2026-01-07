@@ -16,7 +16,7 @@
 //   sizes.scad      - Size configurations (auto-generated from sizes.conf)
 //   board.scad      - Board with grid and holes
 //   round_pin.scad  - Round pins (1x1, 2x1, 2x2, etc.)
-//   multi_pin.scad  - Square pins (1x1, 2x1, 2x2, etc.)
+//   square_pin.scad - Square pins (1x1, 2x1, 2x2, etc.)
 //   connector.scad  - Board connectors
 //   magnet_connector.scad - Connectors with magnet pockets
 //   box.scad           - Pin storage boxes
@@ -35,22 +35,24 @@ include <sizes.scad>       // Size lists (executes code)
 
 use <board.scad>           // Board modules (imports only)
 use <round_pin.scad>       // Round pin modules
-use <multi_pin.scad>       // Multi-pin modules
+use <square_pin.scad>      // Square pin modules
 use <connector.scad>       // Connector modules
 use <magnet_connector.scad> // Magnetic connector modules
 use <box.scad>             // Pin storage box modules
 use <box_lid.scad>         // Box lid modules
+use <icon_pin.scad>        // Icon pin modules
 
 // ----- RENDER TOGGLES -----
 // Set to false to hide components in preview
 
-render_board = true;
-render_round_pins = true;
-render_multi_pins = true;
-render_connectors = true;
-render_magnet_connectors = true;
-render_boxes = true;
-render_box_lids = true;
+render_board = false;
+render_round_pins = false;
+render_square_pins = false;
+render_connectors = false;
+render_magnet_connectors = false;
+render_boxes = false;
+render_box_lids = false;
+render_icon_pins = true;
 
 // ----- SINGLE SIZE OVERRIDE -----
 // Used by Makefile to export individual sizes
@@ -59,11 +61,12 @@ render_box_lids = true;
 
 board_single = [-1, -1];            // [cols, rows]
 round_pin_single = [-1, -1];        // [cols, rows]
-multi_pin_single = [-1, -1];        // [cols, rows]
+square_pin_single = [-1, -1];        // [cols, rows]
 connector_single = [-1, -1];        // [cols, rows]
 magnet_connector_single = [-1, -1]; // [cols, rows]
 box_single = [-1, -1, -1];          // [cols, rows, height]
 box_lid_single = [-1, -1];          // [cols, rows]
+icon_pin_single = [-1, -1, ""];     // [cols, rows, icon]
 
 // ============================================
 // HELPER FUNCTIONS
@@ -96,17 +99,17 @@ function total_round_pin_width(sizes, idx = 0) =
     total_round_pin_width(sizes, idx + 1);
 
 // Multi-pin plate dimensions
-function multi_pin_plate_width(cols, rows) =
+function square_pin_plate_width(cols, rows) =
     (cols - 1) * cell_size + square_head_size;
 
-function multi_pin_plate_depth(cols, rows) =
+function square_pin_plate_depth(cols, rows) =
     (rows - 1) * cell_size + square_head_size;
 
 // Total width of all multi-pin plates
-function total_multi_pin_width(sizes, idx = 0) =
+function total_square_pin_width(sizes, idx = 0) =
     idx >= len(sizes) ? 0 :
-    multi_pin_plate_width(sizes[idx][0], sizes[idx][1]) + 10 +
-    total_multi_pin_width(sizes, idx + 1);
+    square_pin_plate_width(sizes[idx][0], sizes[idx][1]) + 10 +
+    total_square_pin_width(sizes, idx + 1);
 
 // Connector plate dimensions
 function connector_plate_width(cols, rows) =
@@ -151,6 +154,16 @@ function box_lid_depth(rows) = rows * cell_size + 4 + 2;
 function total_box_lid_width(sizes, idx = 0) =
     idx >= len(sizes) ? 0 :
     box_lid_width(sizes[idx][0]) + 10 + total_box_lid_width(sizes, idx + 1);
+
+// Icon pin dimensions (same as multi-pin)
+function icon_pin_width(cols, rows) = square_pin_plate_width(cols, rows);
+function icon_pin_depth(cols, rows) = square_pin_plate_depth(cols, rows);
+
+// Total width of all icon pin sizes
+function total_icon_pin_width(sizes, idx = 0) =
+    idx >= len(sizes) ? 0 :
+    icon_pin_width(sizes[idx][0], sizes[idx][1]) + 10 +
+    total_icon_pin_width(sizes, idx + 1);
 
 // ============================================
 // RENDER LAYOUT
@@ -203,7 +216,7 @@ if (render_round_pins) {
 }
 
 // Calculate where round pins end
-multi_pin_offset = round_pin_offset +
+square_pin_offset = round_pin_offset +
     (render_round_pins ?
         (round_pin_single[0] > 0 ?
             round_pin_plate_width(round_pin_single[0],
@@ -211,31 +224,31 @@ multi_pin_offset = round_pin_offset +
             total_round_pin_width(round_pin_sizes)) : 0);
 
 // ----- MULTI PINS -----
-if (render_multi_pins) {
-    if (multi_pin_single[0] > 0) {
+if (render_square_pins) {
+    if (square_pin_single[0] > 0) {
         // Export mode: single size
-        translate([multi_pin_offset, 0, 0])
-            multi_pin(multi_pin_single[0], multi_pin_single[1]);
+        translate([square_pin_offset, 0, 0])
+            square_pin(square_pin_single[0], square_pin_single[1]);
     } else {
         // Preview mode: all sizes side by side
-        for (i = [0:len(multi_pin_sizes)-1]) {
+        for (i = [0:len(square_pin_sizes)-1]) {
             prev_width = i == 0 ? 0 :
                 sum([for (j = [0:i-1])
-                    multi_pin_plate_width(multi_pin_sizes[j][0],
-                                         multi_pin_sizes[j][1]) + 10]);
-            translate([multi_pin_offset + prev_width, 0, 0])
-                multi_pin(multi_pin_sizes[i][0], multi_pin_sizes[i][1]);
+                    square_pin_plate_width(square_pin_sizes[j][0],
+                                         square_pin_sizes[j][1]) + 10]);
+            translate([square_pin_offset + prev_width, 0, 0])
+                square_pin(square_pin_sizes[i][0], square_pin_sizes[i][1]);
         }
     }
 }
 
 // Calculate where multi pins end
-connector_offset = multi_pin_offset +
-    (render_multi_pins ?
-        (multi_pin_single[0] > 0 ?
-            multi_pin_plate_width(multi_pin_single[0],
-                                 multi_pin_single[1]) + 10 :
-            total_multi_pin_width(multi_pin_sizes)) : 0);
+connector_offset = square_pin_offset +
+    (render_square_pins ?
+        (square_pin_single[0] > 0 ?
+            square_pin_plate_width(square_pin_single[0],
+                                 square_pin_single[1]) + 10 :
+            total_square_pin_width(square_pin_sizes)) : 0);
 
 // ----- CONNECTORS -----
 if (render_connectors) {
@@ -330,6 +343,36 @@ if (render_box_lids) {
                 sum([for (j = [0:i-1]) box_lid_width(box_lid_sizes[j][0]) + 10]);
             translate([box_lid_offset + prev_width, 0, 0])
                 box_lid(box_lid_sizes[i][0], box_lid_sizes[i][1]);
+        }
+    }
+}
+
+// Calculate where box lids end
+icon_pin_offset = box_lid_offset +
+    (render_box_lids ?
+        (box_lid_single[0] > 0 ?
+            box_lid_width(box_lid_single[0]) + 10 :
+            total_box_lid_width(box_lid_sizes)) : 0);
+
+// ----- ICON PINS -----
+if (render_icon_pins) {
+    if (icon_pin_single[0] > 0) {
+        // Export mode: single size
+        translate([icon_pin_offset, 0, 0])
+            icon_pin(icon_pin_single[2],
+                    icon_pin_single[0],
+                    icon_pin_single[1]);
+    } else {
+        // Preview mode: all sizes side by side
+        for (i = [0:len(icon_pin_sizes)-1]) {
+            prev_width = i == 0 ? 0 :
+                sum([for (j = [0:i-1])
+                    icon_pin_width(icon_pin_sizes[j][0],
+                                  icon_pin_sizes[j][1]) + 10]);
+            translate([icon_pin_offset + prev_width, 0, 0])
+                icon_pin(icon_pin_sizes[i][2],
+                        icon_pin_sizes[i][0],
+                        icon_pin_sizes[i][1]);
         }
     }
 }
