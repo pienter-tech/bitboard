@@ -55,9 +55,35 @@ square_corner_radius = 1;    // Fillet radius on square head corners (mm)
 // ----- CONNECTOR PARAMETERS -----
 // Connectors join boards from underneath
 
-connector_base_height = 2;   // Thickness of connector base plate (mm)
+connector_base_height = 2.5;   // Thickness of connector base plate (mm)
 connector_base_width = 8;    // Width of connector base plate (mm)
 connector_shaft_length = 3;  // Length of connector shafts (must fit in board holes)
+connector_corner_radius = 3;    // Fillet radius on square head corners (mm)
+
+// ----- BOX PARAMETERS -----
+// Storage boxes that attach to boards via pins
+
+box_wall_thickness = 2;      // Wall thickness (mm)
+box_bottom_thickness = 2;    // Bottom thickness (mm)
+box_divider_thickness = 1;   // Grid divider wall thickness (mm)
+box_interior_radius = 0.75;  // Interior corner radius for printability (mm)
+box_exterior_radius = box_interior_radius + box_wall_thickness;  // Concentric with interior
+
+// Grid line recess dimensions (slightly larger than actual lines for clearance)
+grid_recess_width = line_width + 0.4;
+grid_recess_depth = line_height + 0.2;
+
+// ----- BOX LID PARAMETERS -----
+// Snap-fit lids for storage boxes
+
+lid_thickness = 2;           // Top plate thickness (mm)
+lid_lip_height = 3;          // Height of inner lip (mm)
+lid_clearance = 0.3;         // Gap between lid lip and box interior (mm)
+lid_overhang = 0;            // How much lid extends beyond box (mm)
+
+// Snap-fit ridge/recess for lid
+lid_snap_ridge = 0.4;        // Ridge height on lid lip (mm)
+lid_snap_position = 1.5;       // Distance from lip bottom to ridge center (mm)
 
 // ----- RENDER SETTINGS -----
 $fn = 50;                    // Circle smoothness (segments per 360 degrees)
