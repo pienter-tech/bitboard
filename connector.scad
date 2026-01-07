@@ -54,8 +54,8 @@ module board_connector(cols = 2, rows = 1) {
                (rows - 1) * cell_size / 2,
                0])
         linear_extrude(height = connector_base_height)
-            offset(r = square_corner_radius)
-                offset(r = -square_corner_radius)
+            offset(r = connector_corner_radius)
+                offset(r = -connector_corner_radius)
                     square([base_length, base_width], center = true);
 
     // --- SHAFT POSITIONS ---

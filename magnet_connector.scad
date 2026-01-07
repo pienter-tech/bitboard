@@ -24,9 +24,9 @@ include <parameters.scad>
 // Adjust these for your magnets
 
 magnet_diameter = 5;         // Diameter of magnets (mm)
-magnet_height = 1;           // Height/thickness of magnets (mm)
+magnet_height = 2;           // Height/thickness of magnets (mm)
 magnet_tolerance = 0.2;      // Extra diameter for fit (0 = tight press-fit)
-magnet_recess_depth = 0;     // Extra depth below magnet (0 = flush bottom)
+magnet_recess_depth = 0.1;     // Extra depth below magnet (0 = flush bottom)
 
 // ----- SINGLE MAGNETIC CONNECTOR -----
 
@@ -62,8 +62,8 @@ module magnet_connector(cols = 2, rows = 1) {
                        (rows - 1) * cell_size / 2,
                        0])
                 linear_extrude(height = connector_base_height)
-                    offset(r = square_corner_radius)
-                        offset(r = -square_corner_radius)
+                    offset(r = connector_corner_radius)
+                        offset(r = -connector_corner_radius)
                             square([base_length, base_width], center = true);
 
             // --- SHAFTS ---
