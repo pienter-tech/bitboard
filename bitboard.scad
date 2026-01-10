@@ -46,13 +46,13 @@ use <icon_pin.scad>        // Icon pin modules
 // Set to false to hide components in preview
 
 render_board = false;
-render_round_pins = false;
-render_square_pins = false;
+render_round_pins = true;
+render_square_pins = true;
 render_connectors = false;
 render_magnet_connectors = false;
-render_boxes = false;
-render_box_lids = false;
-render_icon_pins = true;
+render_boxes = true;
+render_box_lids = true;
+render_icon_pins =  false;
 
 // ----- SINGLE SIZE OVERRIDE -----
 // Used by Makefile to export individual sizes
