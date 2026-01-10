@@ -51,6 +51,7 @@ pin_head_ridge = 0.3;        // Grip ridge size on head edge (0 = disabled)
 square_head_size = 8;        // Width/depth of square pin head (mm)
 square_head_height = 2;      // Height/thickness of square pin head (mm)
 square_corner_radius = 1;    // Fillet radius on square head corners (mm)
+max_shaft_gap = 4;           // Maximum cells between shafts (adds intermediate pins for large spans)
 
 // ----- CONNECTOR PARAMETERS -----
 // Connectors join boards from underneath
@@ -68,6 +69,7 @@ box_bottom_thickness = 2;    // Bottom thickness (mm)
 box_divider_thickness = 1;   // Grid divider wall thickness (mm)
 box_interior_radius = 0.75;  // Interior corner radius for printability (mm)
 box_exterior_radius = box_interior_radius + box_wall_thickness;  // Concentric with interior
+box_back_radius = 1;         // Small radius on back corners for plate attachment (mm)
 
 // Grid line recess dimensions (slightly larger than actual lines for clearance)
 grid_recess_width = line_width + 0.4;
@@ -76,14 +78,19 @@ grid_recess_depth = line_height + 0.4;
 // ----- BOX LID PARAMETERS -----
 // Snap-fit lids for storage boxes
 
-lid_thickness = 2;           // Top plate thickness (mm)
+lid_thickness = 4;           // Top plate thickness (mm) - allows pin holes
 lid_lip_height = 3;          // Height of inner lip (mm)
-lid_clearance = 0.3;         // Gap between lid lip and box interior (mm)
+lid_clearance = 0.15;        // Gap between lid lip and box interior (mm) - tighter fit
 lid_overhang = 0;            // How much lid extends beyond box (mm)
 
 // Snap-fit ridge/recess for lid
-lid_snap_ridge = 0.4;        // Ridge height on lid lip (mm)
-lid_snap_position = 1.5;       // Distance from lip bottom to ridge center (mm)
+lid_snap_ridge = 0.5;        // Ridge height on lid lip (mm) - slightly larger for sturdier snap
+lid_snap_position = 1.5;     // Distance from lip bottom to ridge center (mm)
+
+// Finger recess for lid removal
+lid_recess_width = 8;        // Width of finger recess (mm)
+lid_recess_depth = 1.5;      // How deep the recess cuts into the lid edge (mm)
+lid_recess_height = 2;       // Height of recess from bottom of lid (mm)
 
 // ----- RENDER SETTINGS -----
 $fn = 50;                    // Circle smoothness (segments per 360 degrees)

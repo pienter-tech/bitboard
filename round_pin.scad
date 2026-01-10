@@ -15,9 +15,9 @@
 //
 // Shaft placement (same as square_pin):
 //   - 1x1: single shaft at center
-//   - 2x1: two shafts, one cell apart horizontally
-//   - 2x2: four shafts at corners
-//   - NxM: four shafts at corners (not all cells)
+//   - 2x1 to 5x1: shafts at ends only
+//   - 6x1+: intermediate shafts added (max 4 cell gap)
+//   - 2D grids: shafts at grid intersections of X/Y positions
 //
 // Usage:
 //   round_pin();                    // Default 1x1 pin
@@ -29,6 +29,27 @@
 
 include <parameters.scad>
 
+// ----- SHAFT POSITION HELPERS -----
+
+// Generate shaft positions along one axis
+// Calculates minimum pins needed, then spreads them evenly
+function shaft_positions_1d(size, max_gap=max_shaft_gap) =
+    size == 1 ? [0] :
+    let(
+        span = size - 1,
+        num_segments = ceil(span / max_gap),
+        step = span / num_segments
+    )
+    [for (i = [0:num_segments]) round(i * step)];
+
+// Generate all shaft positions for a cols x rows grid
+function shaft_positions(cols, rows) =
+    let(
+        x_pos = shaft_positions_1d(cols),
+        y_pos = shaft_positions_1d(rows)
+    )
+    [for (x = x_pos, y = y_pos) [x, y]];
+
 // ----- SINGLE ROUND PIN -----
 
 // Creates a round pin spanning multiple cells
@@ -39,16 +60,18 @@ module round_pin(cols = 1, rows = 1) {
     bump_position = pin_shaft_length * 0.6;
 
     // --- SHAFT POSITIONS ---
-    // Calculate unique corner positions based on size
-    // For 1x1: just center. For larger: shafts at corners only
-    corners = cols == 1 && rows == 1 ? [[0, 0]] :
-              cols == 1 ? [[0, 0], [0, rows-1]] :
-              rows == 1 ? [[0, 0], [cols-1, 0]] :
-              [[0, 0], [cols-1, 0], [0, rows-1], [cols-1, rows-1]];
+    // Generate positions ensuring no gap > max_shaft_gap
+    shaft_pos = shaft_positions(cols, rows);
+
+    // Corner positions for head shape (hull needs only corners)
+    head_corners = cols == 1 && rows == 1 ? [[0, 0]] :
+                   cols == 1 ? [[0, 0], [0, rows-1]] :
+                   rows == 1 ? [[0, 0], [cols-1, 0]] :
+                   [[0, 0], [cols-1, 0], [0, rows-1], [cols-1, rows-1]];
 
     // --- SHAFTS ---
-    // Create a shaft at each corner position
-    for (pos = corners) {
+    // Create a shaft at each position
+    for (pos = shaft_pos) {
         translate([pos[0] * cell_size, pos[1] * cell_size, 0]) {
 
             // Tapered tip - cone for easy insertion
@@ -94,7 +117,7 @@ module round_pin(cols = 1, rows = 1) {
             // Hull of circles creates stadium/oval shape for multi-cell
             // Single circle for 1x1
             hull() {
-                for (pos = corners) {
+                for (pos = head_corners) {
                     translate([pos[0] * cell_size - (cols - 1) * cell_size / 2,
                                pos[1] * cell_size - (rows - 1) * cell_size / 2,
                                0])
