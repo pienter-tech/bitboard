@@ -46,6 +46,7 @@ module box(cols = 2, rows = 2, height_cells = 2, with_dividers = false) {
     // This ensures the box aligns with board cells when mounted
     exterior_width = cols * cell_size;
     exterior_depth = rows * cell_size;
+    // Box height reduced by lid thickness so box + lid = grid height
     total_height = height_cells * cell_size;
 
     // Interior dimensions (walls eat into the space)
@@ -53,30 +54,50 @@ module box(cols = 2, rows = 2, height_cells = 2, with_dividers = false) {
     interior_depth = exterior_depth - 2 * box_wall_thickness;
     interior_height = total_height - box_bottom_thickness;
 
-    // Corner positions for pins (same logic as connectors)
-    corners = cols == 1 ? [[0, 0]] : [[0, 0], [cols-1, 0]];
+    // Generate shaft positions along one axis
+    // Calculates minimum pins needed, then spreads them evenly
+    function shaft_positions_1d(size, max_gap=max_shaft_gap) =
+        size == 1 ? [0] :
+        let(
+            span = size - 1,
+            num_segments = ceil(span / max_gap),
+            step = span / num_segments
+        )
+        [for (i = [0:num_segments]) round(i * step)];
 
-    // Pin X positions - aligned with board hole grid so box left edge = board left edge
-    // Board holes are at cell_size/2, cell_size*1.5, etc. from board edge
-    pin_positions_x = [for (c = corners) c[0] * cell_size + cell_size/2];
+    // Pin positions on back wall (X × Z grid)
+    // Spread evenly ensuring no gap > max_shaft_gap
+    x_indices = shaft_positions_1d(cols);
+    z_indices = shaft_positions_1d(height_cells);
 
-    // Two rows of pins vertically (Z direction)
-    // Pins must align with board row grid (at cell_size/2, cell_size*1.5, etc.)
-    // Bottom row at row 0, top row at row (height_cells-1)
-    pin_z_bottom = cell_size / 2;
-    pin_z_top = (height_cells - 0.5) * cell_size;
+    // Convert indices to actual positions
+    // X aligned with board hole grid, Z at cell centers
+    pin_positions = [for (xi = x_indices)
+                     for (zi = z_indices)
+                     [xi * cell_size + cell_size/2,        // X position
+                      (zi + 0.5) * cell_size]];            // Z position
 
     // Snap bump position on shaft
     bump_position = base_height * 0.6;
 
     // --- BOX BODY ---
     difference() {
-        // --- OUTER SHELL (rounded corners, concentric with interior) ---
-        translate([exterior_width/2, exterior_depth/2, 0])
-            linear_extrude(height = total_height)
-                offset(r = box_exterior_radius)
-                    offset(r = -box_exterior_radius)
-                        square([exterior_width, exterior_depth], center = true);
+        // --- OUTER SHELL (rounded front corners, small radius back for plate attachment) ---
+        linear_extrude(height = total_height)
+            hull() {
+                // Front left corner (rounded)
+                translate([box_exterior_radius, box_exterior_radius])
+                    circle(r = box_exterior_radius);
+                // Front right corner (rounded)
+                translate([exterior_width - box_exterior_radius, box_exterior_radius])
+                    circle(r = box_exterior_radius);
+                // Back left corner (small radius)
+                translate([box_back_radius, exterior_depth - box_back_radius])
+                    circle(r = box_back_radius);
+                // Back right corner (small radius)
+                translate([exterior_width - box_back_radius, exterior_depth - box_back_radius])
+                    circle(r = box_back_radius);
+            }
 
         // --- INTERIOR CAVITY (rounded corners for printability) ---
         translate([exterior_width/2, exterior_depth/2, box_bottom_thickness])
@@ -127,59 +148,44 @@ module box(cols = 2, rows = 2, height_cells = 2, with_dividers = false) {
             }
         }
 
-        // --- GRID LINE RECESSES (on back wall) ---
-        // Cut grooves into the back wall to sit flush over board's raised grid lines
-        // Box left edge aligns with board left edge, so grid lines at i*cell_size
-        // Extend slightly beyond surfaces (-1/+1) for clean boolean cuts
+    }
 
-        // Vertical recesses (for board's Y-direction grid lines)
-        // Board grid lines at x = cell_size, 2*cell_size, etc.
-        for (i = [1:cols]) {
-            if (i * cell_size < exterior_width) {
-                translate([i * cell_size - grid_recess_width/2,
-                           exterior_depth - grid_recess_depth + 0.01,
-                           -1])
-                    cube([grid_recess_width, grid_recess_depth, total_height + 2], center = false);
-            }
-        }
-
-        // Horizontal recesses (for board's X-direction grid lines)
-        // Board grid lines at z = cell_size, 2*cell_size, etc. (when mounted)
-        for (j = [1:height_cells]) {
-            if (j * cell_size < total_height) {
-                translate([-1,
-                           exterior_depth - grid_recess_depth + 0.01,
-                           j * cell_size - grid_recess_width/2])
-                    cube([exterior_width + 2, grid_recess_depth, grid_recess_width], center = false);
-            }
-        }
+    // --- STANDOFF PLATES (clears grid lines) ---
+    // Small plates at each pin position to clear the raised grid lines
+    // Rounded corners matching square pin heads
+    for (pos = pin_positions) {
+        translate([pos[0], exterior_depth, pos[1]])
+            rotate([-90, 0, 0])
+                linear_extrude(height = line_height)
+                    offset(r = square_corner_radius)
+                        offset(r = -square_corner_radius)
+                            square([square_head_size, square_head_size], center = true);
     }
 
     // --- MOUNTING PINS (back wall corners, full depth) ---
-    for (x = pin_positions_x) {
-        for (z = [pin_z_bottom, pin_z_top]) {
-            translate([x, exterior_depth, z])
-                rotate([-90, 0, 0]) {
-                    // Tapered tip for easy insertion
+    // Pins start after the standoff plate
+    for (pos = pin_positions) {
+        translate([pos[0], exterior_depth + line_height, pos[1]])
+            rotate([-90, 0, 0]) {
+                // Main cylindrical shaft (full board depth)
+                cylinder(h = base_height - pin_taper_length,
+                         d = pin_diameter);
+
+                // Tapered tip for easy insertion (at the far end)
+                translate([0, 0, base_height - pin_taper_length])
                     cylinder(h = pin_taper_length,
-                             d1 = pin_diameter * 0.5,
-                             d2 = pin_diameter);
+                             d1 = pin_diameter,
+                             d2 = pin_diameter * 0.5);
 
-                    // Main cylindrical shaft (full board depth)
-                    translate([0, 0, pin_taper_length])
-                        cylinder(h = base_height - pin_taper_length,
-                                 d = pin_diameter);
-
-                    // Snap-fit retention bump
-                    if (pin_snap_bump > 0) {
-                        translate([0, 0, bump_position])
-                            rotate_extrude()
-                                translate([pin_diameter/2, 0, 0])
-                                    scale([1, 1.5])
-                                        circle(r = pin_snap_bump);
-                    }
+                // Snap-fit retention bump
+                if (pin_snap_bump > 0) {
+                    translate([0, 0, bump_position])
+                        rotate_extrude()
+                            translate([pin_diameter/2, 0, 0])
+                                scale([1, 1.5])
+                                    circle(r = pin_snap_bump);
                 }
-        }
+            }
     }
 
     // --- GRID DIVIDERS (optional) ---
