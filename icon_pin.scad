@@ -25,11 +25,12 @@ use <square_pin.scad>
 
 icon_depth = 0.8;            // How deep to engrave text/icons (mm)
 icon_size_ratio = 0.55;      // Icon size relative to head size (0.0-1.0)
-default_font = "JetBrainsMono Nerd Font:style=Bold";  // Default font
+default_font = "JetBrainsMono Nerd Font:style=ExtraBold";  // Default font
 
 // ----- SINGLE ICON PIN -----
 
 // Creates a pin with engraved text/icon on top
+// Uses textmetrics() for accurate visual centering of icons
 // Parameters:
 //   text_str    = text or icon to engrave (use Unicode for icons)
 //   cols        = cells in X direction (minimum 1)
@@ -37,10 +38,8 @@ default_font = "JetBrainsMono Nerd Font:style=Bold";  // Default font
 //   font        = font name (check Help > Font List for available fonts)
 //   size        = text size in mm (0 = auto-calculate from head size)
 //   depth       = engraving depth in mm
-//   halign      = horizontal alignment: "left", "center", "right"
-//   valign      = vertical alignment: "top", "center", "baseline", "bottom"
 module icon_pin(text_str = "A", cols = 1, rows = 1, font = default_font,
-                size = 0, depth = icon_depth, halign = "center", valign = "center") {
+                size = 0, depth = icon_depth) {
 
     // Calculate head dimensions (same as square_pin)
     head_width = (cols - 1) * cell_size + square_head_size;
@@ -50,6 +49,14 @@ module icon_pin(text_str = "A", cols = 1, rows = 1, font = default_font,
     min_head_dim = min(head_width, head_depth);
     text_size = size > 0 ? size : min_head_dim * icon_size_ratio;
 
+    // Get actual text metrics for precise centering
+    metrics = textmetrics(text_str, size = text_size, font = font);
+
+    // Calculate offset to center the actual glyph bounds
+    // metrics.position gives bottom-left corner, metrics.size gives dimensions
+    offset_x = -(metrics.position.x + metrics.size.x / 2);
+    offset_y = -(metrics.position.y + metrics.size.y / 2);
+
     // Head top surface position
     head_top_z = pin_shaft_length + square_head_height;
 
@@ -57,16 +64,15 @@ module icon_pin(text_str = "A", cols = 1, rows = 1, font = default_font,
         // Base square_pin
         square_pin(cols, rows);
 
-        // Engrave text/icon into top surface
+        // Engrave text/icon into top surface, centered using metrics
         translate([(cols - 1) * cell_size / 2,
                    (rows - 1) * cell_size / 2,
                    head_top_z - depth + 0.01])
             linear_extrude(height = depth + 0.1)
-                text(text_str,
-                     size = text_size,
-                     font = font,
-                     halign = halign,
-                     valign = valign);
+                translate([offset_x, offset_y])
+                    text(text_str,
+                         size = text_size,
+                         font = font);
     }
 }
 
@@ -92,6 +98,11 @@ module icon_pin_bordered(text_str = "A", cols = 1, rows = 1, font = default_font
     head_top_z = pin_shaft_length + square_head_height;
     border_radius = min_head_dim / 2 - 1;
 
+    // Get actual text metrics for precise centering
+    metrics = textmetrics(text_str, size = text_size, font = font);
+    offset_x = -(metrics.position.x + metrics.size.x / 2);
+    offset_y = -(metrics.position.y + metrics.size.y / 2);
+
     difference() {
         square_pin(cols, rows);
 
@@ -100,12 +111,11 @@ module icon_pin_bordered(text_str = "A", cols = 1, rows = 1, font = default_font
                    head_top_z - depth + 0.01]) {
 
             linear_extrude(height = depth + 0.1) {
-                // Text/icon
-                text(text_str,
-                     size = text_size,
-                     font = font,
-                     halign = "center",
-                     valign = "center");
+                // Text/icon centered using metrics
+                translate([offset_x, offset_y])
+                    text(text_str,
+                         size = text_size,
+                         font = font);
 
                 // Border
                 if (border == "circle") {
