@@ -6,18 +6,18 @@
 // Use 1x1 for single round pins, 2x1 for oval pins, etc.
 //
 // Structure (bottom to top):
-//   1. Tapered tips at each corner for easy insertion
+//   1. Tapered tips at each shaft position for easy insertion
 //   2. Cylindrical shafts with snap-fit bumps
 //   3. Chamfered transitions to head
 //   4. Rounded head (circle for 1x1, stadium/oval for larger)
 //   5. Grip ridge around head edge
 //   6. Grid line recesses on bottom of head
 //
-// Shaft placement (same as square_pin):
+// Shaft placement uses shaft_positions() from utilities.scad:
 //   - 1x1: single shaft at center
 //   - 2x1 to 5x1: shafts at ends only
 //   - 6x1+: intermediate shafts added (max 4 cell gap)
-//   - 2D grids: shafts at grid intersections of X/Y positions
+//   - 2D grids: shafts at grid intersections
 //
 // Usage:
 //   round_pin();                    // Default 1x1 pin
@@ -28,53 +28,41 @@
 // ============================================
 
 include <parameters.scad>
+use <utilities.scad>
 
-// ----- SHAFT POSITION HELPERS -----
+// ============================================
+// SINGLE ROUND PIN
+// ============================================
 
-// Generate shaft positions along one axis
-// Calculates minimum pins needed, then spreads them evenly
-function shaft_positions_1d(size, max_gap=max_shaft_gap) =
-    size == 1 ? [0] :
-    let(
-        span = size - 1,
-        num_segments = ceil(span / max_gap),
-        step = span / num_segments
-    )
-    [for (i = [0:num_segments]) round(i * step)];
-
-// Generate all shaft positions for a cols x rows grid
-function shaft_positions(cols, rows) =
-    let(
-        x_pos = shaft_positions_1d(cols),
-        y_pos = shaft_positions_1d(rows)
-    )
-    [for (x = x_pos, y = y_pos) [x, y]];
-
-// ----- SINGLE ROUND PIN -----
-
-// Creates a round pin spanning multiple cells
+// Creates a round pin spanning multiple cells.
+// Head shape adapts to dimensions:
+//   - 1x1: circle
+//   - Nx1 or 1xM: stadium (pill shape)
+//   - NxM: rounded rectangle
+//
 // Parameters:
 //   cols = cells in X direction (minimum 1)
 //   rows = cells in Y direction (minimum 1)
+//
 module round_pin(cols = 1, rows = 1) {
-    bump_position = pin_shaft_length * 0.6;
-
-    // --- SHAFT POSITIONS ---
-    // Generate positions ensuring no gap > max_shaft_gap
+    // Shaft positions - uses utility function for even distribution
     shaft_pos = shaft_positions(cols, rows);
 
     // Corner positions for head shape (hull needs only corners)
-    head_corners = cols == 1 && rows == 1 ? [[0, 0]] :
-                   cols == 1 ? [[0, 0], [0, rows-1]] :
-                   rows == 1 ? [[0, 0], [cols-1, 0]] :
-                   [[0, 0], [cols-1, 0], [0, rows-1], [cols-1, rows-1]];
+    head_corners = corner_positions(cols, rows);
 
-    // --- SHAFTS ---
-    // Create a shaft at each position
+    // Head dimensions
+    head_radius = pin_head_diameter / 2;
+    head_width = (cols - 1) * cell_size + pin_head_diameter;
+    head_depth = (rows - 1) * cell_size + pin_head_diameter;
+
+    // Snap bump Z position
+    bump_z = bump_position(pin_shaft_length);
+
+    // ----- SHAFTS -----
     for (pos = shaft_pos) {
         translate([pos[0] * cell_size, pos[1] * cell_size, 0]) {
-
-            // Tapered tip - cone for easy insertion
+            // Tapered tip for easy insertion
             cylinder(h = pin_taper_length,
                      d1 = pin_diameter * 0.5,
                      d2 = pin_diameter);
@@ -85,13 +73,7 @@ module round_pin(cols = 1, rows = 1) {
                          d = pin_diameter);
 
             // Snap-fit retention bump
-            if (pin_snap_bump > 0) {
-                translate([0, 0, bump_position])
-                    rotate_extrude()
-                        translate([pin_diameter/2, 0, 0])
-                            scale([1, 1.5])
-                                circle(r = pin_snap_bump);
-            }
+            snap_bump(pin_diameter, bump_z);
 
             // Chamfered transition from shaft to head
             translate([0, 0, pin_shaft_length - 0.5])
@@ -101,21 +83,13 @@ module round_pin(cols = 1, rows = 1) {
         }
     }
 
-    // --- HEAD ---
+    // ----- HEAD -----
     // Rounded head using hull of circles at corner positions
-    head_radius = pin_head_diameter / 2;
-
-    // Grid line recess dimensions (slightly larger than actual lines)
-    grid_recess_width = line_width + 0.4;
-    grid_recess_depth = line_height + 0.4;
-
-    // Position head centered over all shafts
     translate([(cols - 1) * cell_size / 2,
                (rows - 1) * cell_size / 2,
                pin_shaft_length])
         difference() {
             // Hull of circles creates stadium/oval shape for multi-cell
-            // Single circle for 1x1
             hull() {
                 for (pos = head_corners) {
                     translate([pos[0] * cell_size - (cols - 1) * cell_size / 2,
@@ -125,54 +99,34 @@ module round_pin(cols = 1, rows = 1) {
                 }
             }
 
-            // --- GRID LINE RECESSES ---
-            // Cut channels on bottom of head so it sits flat over grid lines
-            // Grid lines are at cell boundaries (cell_size/2 from first hole)
-
-            // Vertical recesses (for grid lines running in Y direction)
-            for (i = [1:cols-1]) {
-                translate([(i - cols/2) * cell_size, 0, -0.01])
-                    cube([grid_recess_width,
-                          (rows - 1) * cell_size + pin_head_diameter + 1,
-                          grid_recess_depth],
-                         center = true);
-            }
-
-            // Horizontal recesses (for grid lines running in X direction)
-            for (i = [1:rows-1]) {
-                translate([0, (i - rows/2) * cell_size, -0.01])
-                    cube([(cols - 1) * cell_size + pin_head_diameter + 1,
-                          grid_recess_width,
-                          grid_recess_depth],
-                         center = true);
-            }
+            // Grid line recesses so head sits flat over raised lines
+            grid_line_recesses(cols, rows, head_width, head_depth);
         }
 
-    // --- GRIP RIDGE ---
-    // Rounded ridge around head edge, positioned above grid lines
+    // ----- GRIP RIDGE -----
+    // Rounded ridge around head edge for better grip
     if (pin_head_ridge > 0) {
         ridge_r = pin_head_ridge;
+        ridge_z = pin_shaft_length + line_height + ridge_r;
 
         if (cols == 1 && rows == 1) {
-            // Simple full torus for 1x1
-            translate([0, 0, pin_shaft_length + line_height + ridge_r])
+            // Simple full torus for 1x1 circular head
+            translate([0, 0, ridge_z])
                 rotate_extrude()
                     translate([head_radius, 0, 0])
                         scale([1, 1.5])
                             circle(r = ridge_r);
         } else {
-            // Multi-cell: semicircles/quarter-tori at corners + straight edges
-            // Dimensions for positioning
-            span_x = (cols - 1) * cell_size;  // Distance between corner centers in X
-            span_y = (rows - 1) * cell_size;  // Distance between corner centers in Y
+            // Multi-cell: use stadium or rounded rectangle ridge
+            span_x = (cols - 1) * cell_size;
+            span_y = (rows - 1) * cell_size;
 
             translate([(cols - 1) * cell_size / 2,
                        (rows - 1) * cell_size / 2,
-                       pin_shaft_length + line_height + ridge_r]) {
+                       ridge_z]) {
 
-                // Straight edges (cylinders)
+                // Straight edges
                 if (cols > 1) {
-                    // Top and bottom edges
                     for (y = [-1, 1]) {
                         translate([0, y * (span_y / 2 + head_radius), 0])
                             rotate([0, 90, 0])
@@ -181,7 +135,6 @@ module round_pin(cols = 1, rows = 1) {
                     }
                 }
                 if (rows > 1) {
-                    // Left and right edges
                     for (x = [-1, 1]) {
                         translate([x * (span_x / 2 + head_radius), 0, 0])
                             rotate([90, 0, 0])
@@ -190,7 +143,7 @@ module round_pin(cols = 1, rows = 1) {
                     }
                 }
 
-                // Corner arcs (semicircles or quarter-tori depending on shape)
+                // Corner arcs (adapted to shape)
                 if (cols == 1) {
                     // Vertical stadium: semicircles at top and bottom
                     for (sy = [-1, 1]) {
@@ -216,11 +169,10 @@ module round_pin(cols = 1, rows = 1) {
                     for (sx = [-1, 1]) {
                         for (sy = [-1, 1]) {
                             translate([sx * span_x / 2, sy * span_y / 2, 0])
-                                rotate([0, 0, sx * sy > 0 ? (sx > 0 ? 0 : 180) : (sx > 0 ? -90 : 90)])
-                                    rotate_extrude(angle = 90)
-                                        translate([head_radius, 0, 0])
-                                            scale([1, 1.5])
-                                                circle(r = ridge_r);
+                                rotate([0, 0, sx * sy > 0 ?
+                                              (sx > 0 ? 0 : 180) :
+                                              (sx > 0 ? -90 : 90)])
+                                    quarter_torus(head_radius, ridge_r);
                         }
                     }
                 }
@@ -229,32 +181,30 @@ module round_pin(cols = 1, rows = 1) {
     }
 }
 
-// ----- PRINT PLATE -----
+// ============================================
+// PRINT PLATE
+// ============================================
 
-// Arranges multiple round pins in a grid for printing
+// Arranges multiple round pins in a grid for printing.
+//
 // Parameters:
 //   count = number of pins
 //   cols  = cells per pin in X direction
 //   rows  = cells per pin in Y direction
+//
 module round_pin_plate(count, cols = 1, rows = 1) {
-    // Calculate pin dimensions for spacing
-    pin_width = (cols - 1) * cell_size + pin_head_diameter;
-    pin_depth = (rows - 1) * cell_size + pin_head_diameter;
-    spacing_x = pin_width + 4;
-    spacing_y = pin_depth + 4;
+    pin_width = component_width(cols, pin_head_diameter);
+    pin_depth = component_depth(rows, pin_head_diameter);
 
-    // Arrange in square-ish grid
-    grid_cols = ceil(sqrt(count));
-    for (i = [0:count-1]) {
-        grid_col = i % grid_cols;
-        grid_row = floor(i / grid_cols);
-        translate([grid_col * spacing_x, grid_row * spacing_y, 0])
-            round_pin(cols, rows);
-    }
+    component_plate(count, pin_width, pin_depth)
+        round_pin(cols, rows);
 }
 
-// ----- LEGACY ALIAS -----
-// For backwards compatibility - single pin plate
+// ============================================
+// LEGACY ALIAS
+// ============================================
+
+// For backwards compatibility with old code
 module single_round_pin_plate(count) {
     round_pin_plate(count, cols = 1, rows = 1);
 }
